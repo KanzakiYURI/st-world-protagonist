@@ -1,0 +1,110 @@
+/* 世界主角实时档案 (World Protagonist) - SillyTavern Extension Styles */
+
+#world_protagonist_settings .wp-section {
+    margin-bottom: 10px;
+}
+
+#world_protagonist_settings .wp-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
+    background: var(--SmartThemeBlurTintColor, rgba(0, 0, 0, 0.2));
+    font-size: 0.9em;
+    margin-bottom: 10px;
+}
+
+#world_protagonist_settings .wp-status-badge {
+    font-weight: 600;
+    word-break: break-word;
+}
+
+#world_protagonist_settings .wp-status-meta {
+    opacity: 0.78;
+    font-size: 0.82em;
+    white-space: nowrap;
+}
+
+#world_protagonist_settings .wp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+#world_protagonist_settings .wp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#world_protagonist_settings .wp-field label {
+    font-size: 0.85em;
+    opacity: 0.88;
+}
+
+#world_protagonist_settings .wp-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    font-size: 0.9em;
+}
+
+#world_protagonist_settings .wp-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+#world_protagonist_settings .wp-btn-row .menu_button {
+    flex: 1 1 auto;
+    min-width: 110px;
+    justify-content: center;
+    gap: 5px;
+    font-size: 0.86em;
+    padding: 5px 8px;
+}
+
+#world_protagonist_settings .wp-textarea {
+    width: 100%;
+    min-height: 220px;
+    font-family: inherit;
+    font-size: 0.88em;
+    line-height: 1.5;
+    resize: vertical;
+    padding: 8px;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+#world_protagonist_settings .wp-hint {
+    font-size: 0.8em;
+    opacity: 0.72;
+    line-height: 1.45;
+    margin-top: 4px;
+}
+
+#world_protagonist_settings .wp-hidden {
+    display: none !important;
+}
+
+/* 聊天气泡内的折叠档案块轻微美化 */
+.mes_text details.wp-sync-details {
+    margin-top: 8px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px dashed var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
+    opacity: 0.85;
+    font-size: 0.88em;
+}
+
+.mes_text details.wp-sync-details > summary {
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+}
