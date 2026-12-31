@@ -1,15 +1,16 @@
 /**
- * 世界主角实时档案 (World Protagonist) v1.3.0 - SillyTavern Third-Party Extension
+ * 世界主角实时档案 (World Protagonist) v1.4.0 - SillyTavern Third-Party Extension
  *
  * 核心功能：
  * 1. 开局自动/一键选定一名除 {{user}} 以外的角色作为「世界主角」，写入当前聊天专属世界书（蓝灯常驻）。
- * 2. 四大独立选角维度（均支持随机或手动锁定），去套路化，剧情由「处境 + 性格 + 处事方式」自然生长：
+ * 2. 独立选角与命运维度（均支持随机或手动锁定），剧情由「处境 + 性格 + 处事方式」自然生长：
  *    - 身份来源（原住民 / 意外来客·含穿越者）与穿越前所在（含自定义）
  *    - 今世起点 / 阶层定位（高位权贵 / 中层立身 / 微末寒门）
  *    - 主角性别倾向（随机 / 仅女性 / 仅男性）
- *    - 五大网文主角性格（稳健苟道 / 洒脱乐子人 / 冷峻枭雄 / 风流倜傥 / 嚣张纨绔·外狂内缜，均具独特强性欲反差）
- * 3. 高密度写实角色卡模板（基础信息、实力与器物、形象与气质、性格习惯与秘密、可选私密设定、实时动态追踪）。
- * 4. 以「故事内时间流逝」驱动成长与事件，张弛有度穿插烟火日常；每轮末尾约 200 字幕后经历（同场自动省略）。
+ *    - 五大网文主角性格（稳健苟道 / 洒脱乐子人 / 冷峻枭雄 / 风流倜傥 / 嚣张纨绔·外狂内缜）
+ *    - 与 {{user}} 的命运纠缠度（通用命运论版：随机 / 随缘 / 轻度 / 重度 / 纠缠不清）
+ * 3. 高密度写实角色卡模板 + 以「故事内时间流逝」驱动成长与烟火日常。
+ * 4. 正文后以 `<protagonist_pov>...</protagonist_pov>` 包裹约 200 字主角当时经历；相遇/同场时直接融入主线正文。
  * 5. 三处独立三态显示控制（直接显示 / 折叠收起 / 完全隐藏无法查看），支持防剧透盲盒玩法且切换即时生效。
  */
 
@@ -30,6 +31,7 @@
         startingTierMode: 'random',     // 'random' | 'high' | 'mid' | 'low'
         genderMode: 'random',           // 'random' | 'female' | 'male'
         personalityMode: 'random',      // 'random' | 'cautious' | 'witty' | 'ruthless' | 'gallant' | 'arrogant_sharp' | 'free'
+        entanglementMode: 'random',     // 'random' | 'serendipity' | 'light' | 'heavy' | 'inextricable'
         pacingMode: 'standard',         // 'standard' | 'compact' | 'relaxed'
         includeIntimateFields: true,
         povDisplayMode: 'show',         // 'show' | 'collapse' | 'hide'
@@ -59,7 +61,7 @@
         },
         mid: {
             label: '中层立身·烟火常人',
-            rule: '【中层立身·烟火常人】：今世/穿越后在社会中游拥有体面营生或立足之地（如基层官吏、商行管事、宗门普通弟子、中坚佣兵、都市中产/技术骨干、小族子弟等）。衣食无忧、有一定人脉与见识，但受困于阶层天花板，上行艰难、稍有不慎便会跌落。',
+            rule: '【中层立身·烟火常人】：今世/穿越后在社会中游拥有体面营生或立足之地（如基层官吏、商行管事、宗门普通弟子、中坚佣兵、都市中产/技术骨干、小族子弟等）。衣食无忧、有一定人脉与见识，但受困于阶层天花板，上行艰难、稍有不慎便跌落。',
         },
         low: {
             label: '微末寒门·孤身求生',
@@ -95,6 +97,25 @@
         },
     });
 
+    const ENTANGLEMENT_DEFS = Object.freeze({
+        serendipity: {
+            label: '随缘·命轨无常',
+            rule: '【随缘·命轨无常】：双方之间的因果丝线完全自由、不受预设束缚，命运既不刻意拉近，也不刻意隔开。轨迹的聚散全随世事流转与当下机缘——可能久久相隔、各自走过漫长岁月而不见一面，也可能在某段时光里因缘际会、屡屡相逢，一切皆无定数。',
+        },
+        light: {
+            label: '轻度·尘缘浅交',
+            rule: '【轻度·尘缘浅交】：双方始终以各自的命途为主，因果牵引较弱且保持松弛距离。命运只在偶发的节点或大势余波中，让两条轨迹轻轻擦过或短暂停留，留下若隐若现的印记与交集，彼此仍是独立流淌的河，不轻易相互捆绑。',
+        },
+        heavy: {
+            label: '重度·因果相牵',
+            rule: '【重度·因果相牵】：两条命途之间存在清晰的宿命引力。无论各自走向何方，因果线总会在关键的转折、风波或抉择点上将彼此的轨迹拉近、交错乃至共振——一方掀起的涟漪常会顺着因果波及另一方，使两人的际遇持续相互影响。',
+        },
+        inextricable: {
+            label: '纠缠不清·宿命死结',
+            rule: '【纠缠不清·宿命死结】：双方的命运被一根极难斩断的宿命死结牢牢系在一起。即便暂时分道扬镳或各自抽身，世界的巧合、变数与因果引力仍会一次次将两条轨迹重新拽回交汇处，使彼此成为对方人生中反复出现、挥之不去的核心变量。',
+        },
+    });
+
     function getPersonalityRuleText(key, includeIntimate) {
         const def = PERSONALITY_DEFS[key];
         if (!def) return '';
@@ -108,7 +129,7 @@
     });
 
     /**
-     * 档案字段定义（分组排布，参照高密度写实人物卡格式；已移除僵化流派字段）
+     * 档案字段定义（分组排布，参照高密度写实人物卡格式）
      */
     const PROFILE_SECTIONS = [
         {
@@ -121,6 +142,7 @@
                 { key: 'previousWorld', label: '穿越前所在', aliases: ['穿越前所在', '穿越前世界', '前世所在', '原世界', '来历世界'], omitIfEmptyOrNative: true },
                 { key: 'startingTier', label: '今世起点', aliases: ['今世起点', '起点阶层', '阶层定位', '开局阶层', '开局起点'] },
                 { key: 'personalityType', label: '主角性格', aliases: ['主角性格', '性格模板', '性格流派'] },
+                { key: 'entanglement', label: '与user命运纠缠', aliases: ['与user命运纠缠', '与user纠缠度', '与{{user}}命运纠缠', '与{{user}}纠缠度', '命运纠缠度', '命运纠缠', '纠缠度'] },
                 { key: 'identity', label: '身份', aliases: ['身份', '身份背景', '背景', '身世', '现世身份', '职业身份'] },
             ],
         },
@@ -168,6 +190,7 @@
     const CHRONICLE_ALIASES = ['新增经历', '本轮经历', '最新经历', '最新动态', '近期经历', '近期经历时间线', '大事记'];
     const SYNC_SUMMARY_RE = /世界主角(?:建档|初始档案|档案建立|档案更新|状态更新|档案同步)/;
     const POV_HEADER_RE = /^【世界主角\s*[·•\-:：]\s*([^】]+)】/;
+    const POV_TAG_RE = /<(?:world_)?protagonist_pov>([\s\S]*?)<\/(?:world_)?protagonist_pov>/i;
 
     let isInternalGenerating = false;
     let isSyncInProgress = false;
@@ -723,6 +746,20 @@
             );
         }
 
+        // 5. 与 {{user}} 的命运纠缠度（通用命运论，不安排主角具体行为）
+        const fateNote = '（纠缠度仅代表世界与因果丝线对两条轨迹交汇的引力尺度，不替主角预设立场与行为；每次交汇或产生因果波及后，主角如何反应与抉择，一律由其当下处境、性格与处事风格自然决定。）';
+        if (ENTANGLEMENT_DEFS[settings.entanglementMode]) {
+            lines.push(`5. 与 {{user}} 的命运纠缠度：必须采用 ${ENTANGLEMENT_DEFS[settings.entanglementMode].rule}${fateNote}`);
+        } else {
+            lines.push(
+                `5. 与 {{user}} 的命运纠缠度：从以下四档命运牵引中【自然随机选定 1 档】${fateNote}`,
+                `   - ${ENTANGLEMENT_DEFS.serendipity.rule}`,
+                `   - ${ENTANGLEMENT_DEFS.light.rule}`,
+                `   - ${ENTANGLEMENT_DEFS.heavy.rule}`,
+                `   - ${ENTANGLEMENT_DEFS.inextricable.rule}`,
+            );
+        }
+
         return lines;
     }
 
@@ -735,6 +772,7 @@
             '穿越前所在：（若为意外来客/穿越者必填具体前世世界与原身份；若为原住民省略本行）',
             '今世起点：高位权贵·显赫起点 / 中层立身·烟火常人 / 微末寒门·孤身求生',
             '主角性格：稳健苟道·谨慎务实型 / 洒脱机智·烟火乐子人型 / 冷峻果决·枭雄野心型 / 风流多情·倜傥撩人型 / 嚣张纨绔·外狂内缜型',
+            '与user命运纠缠：随缘·命轨无常 / 轻度·尘缘浅交 / 重度·因果相牵 / 纠缠不清·宿命死结',
             '身份：（具体职位、派系归属、出身来路）',
             '实力/位阶与积累：（自适应当前世界观，写明当前层次、天赋长短板与当前瓶颈/积累）',
             '功法/能力与持有资源：（列出具体招式/功法/技能/装备名称、属性品阶与局限/代价）',
@@ -795,8 +833,8 @@
                 '【世界主角系统 · 开局建档指令】',
                 '当前世界尚未选定「世界主角」。你必须在本轮回复中从除 {{user}} 以外的人物里选定 1 名角色作为本世界的「世界主角」：',
                 ...buildSelectionRules(settings),
-                '5. 写作颗粒度硬要求：绝对不能选择 {{user}}；禁止干瘪空洞的标签堆砌！实力须写出长短板，能力/功法/装备须给具体名称与限制，容貌体态须具象传神，处事风格须带具体生活小癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
-                '6. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入聊天世界书）：',
+                '6. 写作颗粒度硬要求：绝对不能选择 {{user}}；禁止干瘪空洞的标签堆砌！实力须写出长短板，能力/功法/装备须给具体名称与限制，容貌体态须具象传神，处事风格须带具体生活小癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
+                '7. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入聊天世界书）：',
                 '<details><summary>【世界主角建档】</summary>',
                 ...buildProfileTemplateLines(settings),
                 '</details>',
@@ -804,24 +842,38 @@
         } else {
             const p = state.profile || {};
             const protagName = p.name || '世界主角';
-            const metaTags = [p.originType, p.startingTier, p.personalityType]
+            const metaTags = [p.originType, p.startingTier, p.personalityType, p.entanglement]
                 .map(s => (s || '').trim())
                 .filter(Boolean)
                 .join(' · ');
             const timeAnchorHint = p.timeAnchor ? `；上次时间锚点：${p.timeAnchor}` : '';
             const prevWorldHint = p.previousWorld ? `；穿越前所在：${p.previousWorld}（日常与抉择请自然保留原世界思维习惯与反差）` : '';
 
+            // 匹配对应命运纠缠度法则提醒
+            let fateRuleHint = '';
+            const entText = (p.entanglement || '').trim();
+            if (entText) {
+                const matchedDef = Object.values(ENTANGLEMENT_DEFS).find(d => entText.includes(d.label.split('·')[0]));
+                fateRuleHint = matchedDef
+                    ? `\n【命运纠缠法则】${matchedDef.rule}（仅决定世界与因果让两条轨迹交汇的引力强弱，不替主角预设具体行动，相遇后如何反应仍全由其处境、性格与处事风格自然生发。）`
+                    : `\n【命运纠缠法则】当前与 {{user}} 命运纠缠度为「${entText}」，请保持对应的因果交汇引力，但不替主角预设具体行动。`;
+            }
+
             parts.push(
                 `【世界主角系统 · 每轮叙事与实时同步（当前主角：${protagName}${metaTags ? ` | ${metaTags}` : ''}）】`,
-                `当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书档案设定${prevWorldHint}${timeAnchorHint}。`,
+                `当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书档案设定${prevWorldHint}${timeAnchorHint}。${fateRuleHint}`,
             );
         }
 
         parts.push(
             '',
-            '【自然发展驱动原则与每轮幕后经历规则（强制执行）】',
-            '1. 同场豁免判定（最高优先级）：若本轮正文中「世界主角」已与 {{user}} 处于同一场景（同处一地、彼此在场、同行、交谈、交战或直接交互），则【完全不要】输出幕后经历段落，也严禁写出“因同场故省略”之类的说明。',
-            `2. 异地幕后描写：若「世界主角」本轮未与 {{user}} 同处一场景，必须在正文末尾用分隔线 \`---\` 隔开，另起一行以 \`【世界主角 · 角色名】\` 为标题，用约 ${targetWords} 字（${minWords}~${maxWords}字）的小说化笔触描写他在同一时间线下的实时经历。`,
+            '【自然发展驱动原则与每轮主角经历规则（强制执行）】',
+            '1. 相遇 / 同场直接融入正文（最高优先级）：当「世界主角」与 {{user}} 相遇或处于同一场景（迎面撞见、同处一地、同行、交谈、交锋或直接交互）时，【严禁】再在正文后输出 `<protagonist_pov>` 独立板块（也严禁写出“因同场故省略”之类的元说明）；直接将世界主角自然无缝地融入主线正文之中，让他带着此前在幕后攒下的真实状态、伤势、物品、人际与秘密与 {{user}} 同场互动。',
+            `2. 异地幕后经历（专属标签包裹）：若「世界主角」本轮未与 {{user}} 同处一场景，必须在主线正文完全结束后，用专属标签 \`<protagonist_pov>\` 与 \`</protagonist_pov>\` 包裹输出约 ${targetWords} 字（${minWords}~${maxWords}字）的小说化实时经历，严格使用如下格式：`,
+            '<protagonist_pov>',
+            '【世界主角 · 角色名】',
+            '（此处写约 200 字同时间线下的实时经历）',
+            '</protagonist_pov>',
             '3. 处境 × 性格 × 处事方式自然驱动：严禁套用僵化剧本套路！主角的一切决策、破局手段、日常消遣、人际与风月互动，必须自然地从他此刻的「实时处境与阶层起点」「主角性格」「处事风格」「能力短板」以及（若为来客）「穿越前习性」中生长出来。',
             `4. 时间驱动与张弛节奏：先对比档案中的「当前时间锚点」与本轮正文实际时间流逝，再决定推进幅度。${pacingRule}`,
             '5. 日常与事件融合：允许并鼓励在风波间隙适度穿插符合其性格与小癖好的日常生活（吃饭、休整、修炼打磨、逛市集、品酒风月、盘点筹码等），让人物活在烟火气里；但日常须带性格细节、微小积累或暗线伏笔，避免连续多段毫无波澜的空洞流水账。一旦当前阶段目标达成，自然衔接更高一阶的新目标。',
@@ -831,7 +883,7 @@
             parts.push(
                 '',
                 '【实时档案更新规则（仅变动项）】',
-                '若本轮故事时间推进，或主角的位置、状态、实力/位阶积累、功法/持有资源、关键人际/红颜羁绊、主线目标、秘密状态或经历发生变化，请在整条回复最末尾附加以下折叠块（未变动的字段省略；完全无变化则不输出）：',
+                '若本轮故事时间推进，或主角的位置、状态、实力/位阶积累、功法/持有资源、关键人际/红颜羁绊、主线目标、秘密状态或经历发生变化（无论是正文同场互动还是异地幕后经历），请在整条回复最末尾附加以下折叠块（未变动的字段省略；完全无变化则不输出）：',
                 '<details><summary>【世界主角档案更新】</summary>',
                 '当前时间锚点：（故事时间推进时更新）',
                 '当前位置：（如有变化填写）',
@@ -866,7 +918,7 @@
         const quietPrompt = [
             '请根据当前世界观、角色卡设定、已启用世界书与现有聊天内容，选定一名除 {{user}} 以外的角色作为本局的「世界主角」，并撰写高密度写实人物档案。',
             ...buildSelectionRules(settings),
-            '5. 写作要求：拒绝空泛标签堆砌！实力须写明天赋长短板，能力/功法/装备须有具体名称、属性品阶与局限，容貌体态须具象传神，处事风格须写具体生活癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
+            '6. 写作要求：拒绝空泛标签堆砌！实力须写明天赋长短板，能力/功法/装备须有具体名称、属性品阶与局限，容貌体态须具象传神，处事风格须写具体生活癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
             '请只输出标准纯文本人物档案，不要输出任何开场白、解释或多余对话，严格按以下字段逐行输出：',
             ...buildProfileTemplateLines(settings),
         ].join('\n');
@@ -1038,63 +1090,154 @@
     }
 
     /**
-     * 查找并包装单条消息 DOM 中的「世界主角幕后经历」段落（幂等，不修改原始聊天文本 chat[i].mes）
+     * 规范化空白用于比对 DOM 文本与原始消息片段
      */
-    function ensurePovWrappedInMesText(mesTextEl) {
-        if (!mesTextEl) return;
+    function normalizeCompact(str) {
+        return String(str || '').replace(/\s+/g, '').trim();
+    }
+
+    /**
+     * 从指定消息 DOM 查找对应的 chat[mesId] 原始文本
+     */
+    function getRawMessageTextForElement(mesTextEl, explicitMesId) {
+        const ctx = getCtx();
+        if (!ctx || !Array.isArray(ctx.chat)) return '';
+        let idx = explicitMesId;
+        if (idx === undefined || idx === null) {
+            const mesRoot = mesTextEl?.closest?.('.mes');
+            const attr = mesRoot?.getAttribute?.('mesid');
+            if (attr !== null && attr !== undefined && attr !== '') {
+                idx = Number(attr);
+            }
+        }
+        if (typeof idx === 'number' && !Number.isNaN(idx) && ctx.chat[idx]?.mes) {
+            return String(ctx.chat[idx].mes);
+        }
+        return '';
+    }
+
+    /**
+     * 查找并包装单条消息 DOM 中的「世界主角幕后经历」段落（幂等，不修改原始聊天文本 chat[i].mes）
+     * 支持三级精准识别：
+     * 1. DOM 内保留的 <protagonist_pov> / <world_protagonist_pov> 节点
+     * 2. 结合 chat[mesId].mes 中 <protagonist_pov>...</protagonist_pov> 内容精准定位（兼容 DOMPurify 剥离自定义标签）
+     * 3. 兼容旧版未带标签的 `【世界主角 · 角色名】` 标题匹配
+     */
+    function ensurePovWrappedInMesText(mesTextEl, explicitMesId) {
+        if (!mesTextEl) return null;
         const existing = mesTextEl.querySelector('.wp-pov-wrapper');
         if (existing) return existing;
 
         const children = Array.from(mesTextEl.children);
-        let headerIdx = -1;
+        let nodesToWrap = [];
         let matchedTitle = '';
 
-        for (let i = 0; i < children.length; i++) {
-            const child = children[i];
-            if (isSyncDetailsElement(child) || child.classList.contains('wp-pov-wrapper')) continue;
-            const text = (child.textContent || '').trim();
+        // 1. 直接存在自定义标签节点 <protagonist_pov> / <world_protagonist_pov>
+        const directTagIdx = children.findIndex(
+            el => el && (el.tagName === 'PROTAGONIST_POV' || el.tagName === 'WORLD_PROTAGONIST_POV'),
+        );
+        if (directTagIdx !== -1) {
+            const tagEl = children[directTagIdx];
+            const text = (tagEl.textContent || '').trim();
             const m = text.match(POV_HEADER_RE);
-            if (m) {
-                headerIdx = i;
-                matchedTitle = `【世界主角 · ${m[1].trim()}】`;
-                break;
+            matchedTitle = m ? `【世界主角 · ${m[1].trim()}】` : '【世界主角幕后经历】';
+            let startIdx = directTagIdx;
+            if (startIdx > 0 && children[startIdx - 1].tagName === 'HR') {
+                startIdx -= 1;
+            }
+            nodesToWrap = children.slice(startIdx, directTagIdx + 1);
+        }
+
+        // 2. 从原始 chat[mesId].mes 解析 <protagonist_pov>...</protagonist_pov> 并定位对应 DOM 节点
+        if (nodesToWrap.length === 0) {
+            const rawMes = getRawMessageTextForElement(mesTextEl, explicitMesId);
+            const tagMatch = rawMes.match(POV_TAG_RE);
+            if (tagMatch && tagMatch[1]) {
+                const innerRaw = tagMatch[1].trim();
+                const innerLines = innerRaw.split('\n').map(s => s.trim()).filter(Boolean);
+                const firstLine = innerLines[0] || '';
+                const titleMatch = firstLine.match(POV_HEADER_RE);
+                matchedTitle = titleMatch ? `【世界主角 · ${titleMatch[1].trim()}】` : '【世界主角幕后经历】';
+
+                const firstProbe = normalizeCompact(firstLine).slice(0, 18);
+                const secondProbe = innerLines[1] ? normalizeCompact(innerLines[1]).slice(0, 18) : '';
+
+                let startIdx = -1;
+                for (let i = 0; i < children.length; i++) {
+                    const child = children[i];
+                    if (isSyncDetailsElement(child) || child.classList.contains('wp-pov-wrapper')) continue;
+                    const compact = normalizeCompact(child.textContent);
+                    if (!compact) continue;
+                    if ((firstProbe && compact.includes(firstProbe)) || (secondProbe && compact.includes(secondProbe))) {
+                        startIdx = i;
+                        break;
+                    }
+                }
+
+                if (startIdx !== -1) {
+                    if (startIdx > 0 && children[startIdx - 1].tagName === 'HR') {
+                        startIdx -= 1;
+                    }
+                    let endIdx = children.length;
+                    for (let i = startIdx + 1; i < children.length; i++) {
+                        if (isSyncDetailsElement(children[i])) {
+                            endIdx = i;
+                            break;
+                        }
+                    }
+                    nodesToWrap = children.slice(startIdx, endIdx);
+                }
             }
         }
 
-        if (headerIdx === -1) return null;
-
-        let startIdx = headerIdx;
-        if (startIdx > 0 && children[startIdx - 1].tagName === 'HR') {
-            startIdx -= 1;
-        }
-
-        let endIdx = children.length;
-        for (let i = headerIdx + 1; i < children.length; i++) {
-            if (isSyncDetailsElement(children[i])) {
-                endIdx = i;
-                break;
+        // 3. 兼容旧版未带标签的 `【世界主角 · 角色名】` 标题匹配
+        if (nodesToWrap.length === 0) {
+            let headerIdx = -1;
+            for (let i = 0; i < children.length; i++) {
+                const child = children[i];
+                if (isSyncDetailsElement(child) || child.classList.contains('wp-pov-wrapper')) continue;
+                const text = (child.textContent || '').trim();
+                const m = text.match(POV_HEADER_RE);
+                if (m) {
+                    headerIdx = i;
+                    matchedTitle = `【世界主角 · ${m[1].trim()}】`;
+                    break;
+                }
+            }
+            if (headerIdx !== -1) {
+                let startIdx = headerIdx;
+                if (startIdx > 0 && children[startIdx - 1].tagName === 'HR') {
+                    startIdx -= 1;
+                }
+                let endIdx = children.length;
+                for (let i = headerIdx + 1; i < children.length; i++) {
+                    if (isSyncDetailsElement(children[i])) {
+                        endIdx = i;
+                        break;
+                    }
+                }
+                nodesToWrap = children.slice(startIdx, endIdx);
             }
         }
 
-        const nodesToWrap = children.slice(startIdx, endIdx);
         if (nodesToWrap.length === 0) return null;
 
         const wrapper = document.createElement('div');
         wrapper.className = 'wp-pov-wrapper';
-        wrapper.dataset.wpTitle = matchedTitle;
+        wrapper.dataset.wpTitle = matchedTitle || '【世界主角幕后经历】';
 
         const bar = document.createElement('div');
         bar.className = 'wp-pov-collapse-bar';
         bar.setAttribute('role', 'button');
         bar.setAttribute('tabindex', '0');
-        bar.textContent = `▶ ${matchedTitle}（点击展开）`;
+        bar.textContent = `▶ ${wrapper.dataset.wpTitle}（点击展开）`;
 
         const toggleExpand = () => {
             if (!wrapper.classList.contains('wp-pov-mode-collapse')) return;
             const expanded = wrapper.classList.toggle('wp-expanded');
             bar.textContent = expanded
-                ? `▼ ${matchedTitle}（点击收起）`
-                : `▶ ${matchedTitle}（点击展开）`;
+                ? `▼ ${wrapper.dataset.wpTitle}（点击收起）`
+                : `▶ ${wrapper.dataset.wpTitle}（点击展开）`;
         };
         bar.addEventListener('click', toggleExpand);
         bar.addEventListener('keydown', (e) => {
@@ -1134,8 +1277,8 @@
                     }
                 });
 
-                // 2. 处理末尾 ~200 字世界主角幕后经历
-                const wrapper = ensurePovWrappedInMesText(mesTextEl);
+                // 2. 处理末尾 <protagonist_pov> 世界主角幕后经历
+                const wrapper = ensurePovWrappedInMesText(mesTextEl, mesId);
                 if (wrapper) {
                     applyPovWrapperMode(wrapper, settings.povDisplayMode);
                 }
@@ -1379,6 +1522,7 @@
         setValue('wp_starting_tier_mode', settings.startingTierMode);
         setValue('wp_gender_mode', settings.genderMode);
         setValue('wp_personality_mode', settings.personalityMode);
+        setValue('wp_entanglement_mode', settings.entanglementMode);
         setValue('wp_pacing_mode', settings.pacingMode);
         setValue('wp_pov_display_mode', settings.povDisplayMode);
         setValue('wp_sync_display_mode', settings.syncDisplayMode);
@@ -1422,7 +1566,7 @@
             } else if (active) {
                 const p = state.profile || {};
                 const name = p.name || '已建档角色';
-                const tags = [p.originType, p.startingTier, p.personalityType]
+                const tags = [p.originType, p.startingTier, p.personalityType, p.entanglement]
                     .map(s => (s || '').trim())
                     .filter(Boolean);
                 const suffix = tags.length > 0 ? `（${tags.join(' · ')}）` : '';
@@ -1492,7 +1636,7 @@
                 </label>
                 <label class="wp-checkbox-row">
                     <input id="wp_inject_rules" type="checkbox" />
-                    <span>由插件自动注入选角、时间节奏与幕后经历规则</span>
+                    <span>由插件自动注入选角、命运纠缠、时间节奏与幕后经历规则</span>
                 </label>
                 <label class="wp-checkbox-row">
                     <input id="wp_include_intimate" type="checkbox" />
@@ -1504,7 +1648,7 @@
                 </label>
             </div>
 
-            <div class="wp-sub-title">🎭 主角生成设置（由处境 × 性格 × 处事方式自然发展）</div>
+            <div class="wp-sub-title">🎭 主角生成与命运牵引（由处境 × 性格 × 处事方式自然发展）</div>
             <div class="wp-grid">
                 <div class="wp-field">
                     <label for="wp_origin_mode">开局选角来源</label>
@@ -1561,6 +1705,16 @@
                     </select>
                 </div>
                 <div class="wp-field">
+                    <label for="wp_entanglement_mode">与 user 的命运纠缠度</label>
+                    <select id="wp_entanglement_mode" class="text_pole">
+                        <option value="random">随机（四档命运随机抽选）</option>
+                        <option value="serendipity">随缘·命轨无常（可久别亦可常遇）</option>
+                        <option value="light">轻度·尘缘浅交（各自独立偶交错）</option>
+                        <option value="heavy">重度·因果相牵（关键节点频交织）</option>
+                        <option value="inextricable">纠缠不清·宿命死结（难断牵引）</option>
+                    </select>
+                </div>
+                <div class="wp-field wp-full-row">
                     <label for="wp_pacing_mode">剧情推进节奏（按故事时间）</label>
                     <select id="wp_pacing_mode" class="text_pole">
                         <option value="standard">标准小说节奏（张弛有度）</option>
@@ -1573,7 +1727,7 @@
             <div class="wp-sub-title">👁️ 显示 / 折叠 / 防剧透隐藏设置（切换即时生效）</div>
             <div class="wp-grid">
                 <div class="wp-field">
-                    <label for="wp_pov_display_mode">聊天内 200 字幕后经历</label>
+                    <label for="wp_pov_display_mode">聊天内 200 字幕后经历 (&lt;protagonist_pov&gt;)</label>
                     <select id="wp_pov_display_mode" class="text_pole">
                         <option value="show">直接显示</option>
                         <option value="collapse">折叠收起（点击可展开）</option>
@@ -1652,7 +1806,7 @@
                     </div>
                 </div>
                 <div class="wp-hint">
-                    提示：档案会自动写入当前对话专属的「聊天世界书（Chat Lore）」并设为蓝灯常驻。隐藏幕后经历仅在界面不可见，原文仍保留在上下文中，保证 AI 记忆连贯不断档。
+                    提示：档案会自动写入当前对话专属的「聊天世界书（Chat Lore）」并设为蓝灯常驻。异地经历由 &lt;protagonist_pov&gt; 标签包裹，相遇时直接融入正文；隐藏仅在界面不可见，原文仍保留给 AI 作为上下文记忆不断档。
                 </div>
             </div>
         </div>
@@ -1717,6 +1871,11 @@
         });
         bindChange('wp_personality_mode', (e) => {
             getSettings().personalityMode = e.target.value;
+            saveSettings();
+            updatePromptInjection();
+        });
+        bindChange('wp_entanglement_mode', (e) => {
+            getSettings().entanglementMode = e.target.value;
             saveSettings();
             updatePromptInjection();
         });
@@ -1858,7 +2017,7 @@
         updatePromptInjection();
         refreshUI();
         setTimeout(() => applyMessageVisibility(), 250);
-        console.log('[WorldProtagonist] v1.3.0 插件初始化完成');
+        console.log('[WorldProtagonist] v1.4.0 插件初始化完成');
     }
 
     if (typeof globalThis.jQuery === 'function') {
