@@ -41,6 +41,10 @@
     gap: 4px;
 }
 
+#world_protagonist_settings .wp-full-row {
+    grid-column: 1 / -1;
+}
+
 #world_protagonist_settings .wp-field label {
     font-size: 0.85em;
     opacity: 0.88;
