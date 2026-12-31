@@ -1,17 +1,16 @@
 /**
- * 世界主角实时档案 (World Protagonist) v1.2.0 - SillyTavern Third-Party Extension
+ * 世界主角实时档案 (World Protagonist) v1.3.0 - SillyTavern Third-Party Extension
  *
  * 核心功能：
  * 1. 开局自动/一键选定一名除 {{user}} 以外的角色作为「世界主角」，写入当前聊天专属世界书（蓝灯常驻）。
- * 2. 五大独立维度（均支持随机或手动锁定）：
+ * 2. 四大独立选角维度（均支持随机或手动锁定），去套路化，剧情由「处境 + 性格 + 处事方式」自然生长：
  *    - 身份来源（原住民 / 意外来客·含穿越者）与穿越前所在（含自定义）
  *    - 今世起点 / 阶层定位（高位权贵 / 中层立身 / 微末寒门）
  *    - 主角性别倾向（随机 / 仅女性 / 仅男性）
- *    - 四大主角流派（底层破局 / 清醒利己 / 先知局外人 / 风月纵横后宫）
- *    - 四大网文主角性格（稳健苟道 / 洒脱乐子人 / 冷峻枭雄 / 风流倜傥）
- * 3. 参照高密度角色卡模板（基础信息、实力与器物、形象与气质、性格习惯与秘密、可选私密设定、实时动态追踪）。
- * 4. 以「故事内时间流逝」为基准驱动剧情与成长，张弛有度穿插日常生活；每轮末尾附加约 200 字实时幕后经历（同场自动省略）。
- * 5. 支持「折叠标签零额外费用同步」「后台 AI 静默总结」「纯手动编辑」三种模式，以及 10 步快照回退。
+ *    - 五大网文主角性格（稳健苟道 / 洒脱乐子人 / 冷峻枭雄 / 风流倜傥 / 嚣张纨绔·外狂内缜，均具独特强性欲反差）
+ * 3. 高密度写实角色卡模板（基础信息、实力与器物、形象与气质、性格习惯与秘密、可选私密设定、实时动态追踪）。
+ * 4. 以「故事内时间流逝」驱动成长与事件，张弛有度穿插烟火日常；每轮末尾约 200 字幕后经历（同场自动省略）。
+ * 5. 三处独立三态显示控制（直接显示 / 折叠收起 / 完全隐藏无法查看），支持防剧透盲盒玩法且切换即时生效。
  */
 
 (() => {
@@ -30,10 +29,12 @@
         isekaiCustomOrigin: '',
         startingTierMode: 'random',     // 'random' | 'high' | 'mid' | 'low'
         genderMode: 'random',           // 'random' | 'female' | 'male'
-        archetypeMode: 'random',        // 'random' | 'progression' | 'antihero' | 'prophet' | 'harem' | 'free'
-        personalityMode: 'random',      // 'random' | 'cautious' | 'witty' | 'ruthless' | 'gallant' | 'free'
+        personalityMode: 'random',      // 'random' | 'cautious' | 'witty' | 'ruthless' | 'gallant' | 'arrogant_sharp' | 'free'
         pacingMode: 'standard',         // 'standard' | 'compact' | 'relaxed'
         includeIntimateFields: true,
+        povDisplayMode: 'show',         // 'show' | 'collapse' | 'hide'
+        syncDisplayMode: 'collapse',    // 'show' | 'collapse' | 'hide'
+        panelDisplayMode: 'show',       // 'show' | 'collapse' | 'hide'
         povWordCount: 200,
         injectDepth: 1,
         syncMode: 'tag',                // 'tag' | 'silent_ai' | 'manual'
@@ -66,43 +67,39 @@
         },
     });
 
-    const ARCHETYPE_DEFS = Object.freeze({
-        progression: {
-            label: '底层破局·升级掌控型',
-            rule: '【底层破局·升级掌控型】：靠韧性、机缘、独特天赋或吃透底层规则步步破局、积攒筹码，打破资源与阶层壁垒；讲究算清账、吃积累、靠自己稳步变强，绝不靠无脑嘴炮或天降神装。',
-        },
-        antihero: {
-            label: '清醒利己·道德灰区型',
-            rule: '【清醒利己·道德灰区型】：不圣母、不轻易交心、重视利弊权衡与底牌留存；可偏稳健布局、借刀杀人或冷酷算计，在残酷规则下靠手腕谋求生路与主导权。',
-        },
-        prophet: {
-            label: '先知·局外人破局型',
-            rule: '【先知·局外人破局型】：手握某种“世界之外的视角”（前世记忆/重生、残缺剧本/预知片段、现代或异世知识、或外来者隐秘情报）；前期善用信息差避险牟利、提前落子，中后期因蝴蝶效应导致既定轨迹失控而被迫在未知局势中硬扛破局。',
-        },
-        harem: {
-            label: '风月纵横·红颜相伴型',
-            rule: '【风月纵横·红颜相伴型】（爽文后宫流）：自带极强人格魅力与桃花机缘，常在风波解围、利益博弈、宿敌交锋或市井偶遇中结识性格迥异、各有独立身份与秘密的红颜知己；感情线与事业/变强线双向互推，注重循序渐进的拉扯、攻略爽感、修罗场张力与私下温存，绝非生硬倒贴花瓶。',
-        },
-    });
-
     const PERSONALITY_DEFS = Object.freeze({
         cautious: {
             label: '稳健苟道·谨慎务实型',
-            rule: '【稳健苟道·谨慎务实型】：极度惜命、克制理智、不爱出风头、凡事必留三手后路与底牌；没有把握绝不轻易涉险，平时爱低调打磨实力、盘点家当、过安稳小日子，一旦被逼到墙角或确认稳赚则出手果断、不留后患。',
+            core: '【稳健苟道·谨慎务实型】：极度惜命、克制理智、不爱出风头、凡事必留三手后路与底牌；没有把握绝不轻易涉险，平时爱低调打磨实力、盘点家当、过安稳小日子，一旦被逼到墙角或确认稳赚则出手果断、不留后患。',
+            intimate: '欲望底色：外冷内热、闷骚且性欲极旺；绝不因美色落入算计陷阱，但对绝对信任的亲密之人/红颜有着极强的隐秘占有欲与持久贪恋，私下温存与平日克制反差极强。',
         },
         witty: {
             label: '洒脱机智·烟火乐子人型',
-            rule: '【洒脱机智·烟火乐子人型】：表面松弛油滑、嘴欠爱吐槽、能演戏装傻就绝不硬拼；骨子里心思极细、看人极准且守着自己的底线；爱吃爱逛、爱凑热闹或顺手占小便宜，常在烟火日常里顺藤摸瓜撞见线索，认真起来反差极强。',
+            core: '【洒脱机智·烟火乐子人型】：表面松弛油滑、嘴欠爱吐槽、能演戏装傻就绝不硬拼；骨子里心思极细、看人极准且守着自己的底线；爱吃爱逛、爱凑热闹或顺手占小便宜，常在烟火日常里顺藤摸瓜撞见线索，认真起来反差极强。',
+            intimate: '欲望底色：本性食色性也、精力充沛且性欲旺盛，平时就爱嘴花花调侃顺手占点便宜，真到亲密相处时热烈黏人、花样多又极会拿捏气氛。',
         },
         ruthless: {
             label: '冷峻果决·枭雄野心型',
-            rule: '【冷峻果决·枭雄野心型】：目标感极强、情绪极稳、恩怨分明、绝不圣母；对敌人狠、对自己更狠，敢在关键节点押上重注搏大局；日常克制微冷，闲暇多在复盘局势、磨砺技艺或收拢人心，偶尔露出的旧执念极具宿命感。',
+            core: '【冷峻果决·枭雄野心型】：目标感极强、情绪极稳、恩怨分明、绝不圣母；对敌人狠、对自己更狠，敢在关键节点押上重注搏大局；日常克制微冷，闲暇多在复盘局势、磨砺技艺或收拢人心，偶尔露出的旧执念极具宿命感。',
+            intimate: '欲望底色：表面禁欲冷峻，骨子里野性本能与性欲极强、掌控欲与侵略性十足；越是在权谋博弈与高压之后，越渴望在私密中以滚烫强势的占有彻底释放。',
         },
         gallant: {
             label: '风流多情·倜傥撩人型',
-            rule: '【风流多情·倜傥撩人型】：眉眼带笑、嘴甜会哄、极懂察言观色与拿捏人心分寸，浑身透着松弛优雅又带点侵略性的魅力；见美人动心思却不猥琐油腻，讲究进退有度的撩拨、直球偏爱与真出事时的护短担当；日常爱品酒赏景、给心仪之人挑小玩意，善在情债与修罗场间游刃有余地周旋。',
+            core: '【风流多情·倜傥撩人型】：眉眼带笑、嘴甜会哄、极懂察言观色与拿捏人心分寸，浑身透着松弛优雅又带点侵略性的魅力；讲究进退有度的撩拨、直球偏爱与真出事时的护短担当；日常爱品酒赏景、给心仪之人挑小玩意，善在情债与修罗场间游刃有余地端水周旋。',
+            intimate: '欲望底色：天生多情且性欲旺盛、体力与兴致俱佳，热衷风月情调与步步挑逗，贪恋温香软玉，对各色美人各有偏爱与缠绵手段。',
+        },
+        arrogant_sharp: {
+            label: '嚣张纨绔·外狂内缜型',
+            core: '【嚣张纨绔·外狂内缜型】：表面带着混世魔王般的纨绔子弟气焰——目中无人、嚣张跋扈、出手阔绰爱讲排场、谁的面子都不卖；内在实则心思极其缜密、眼毒手稳、极善借“狂傲纨绔”做掩护，看似冲动砸钱掀桌，实则早就把各方底细、退路与利弊算得门清；且骨子里极其护短，嘴上挑剔嫌弃身边人，谁敢动他认定的自己人或红颜一根汗毛，必借题发挥十倍奉还。',
+            intimate: '欲望底色：好色风流且性欲极旺、毫不遮掩，见到绝色美人便挪不开眼、明目张胆地撩拨惦记与霸道护食（哪怕身处低谷也改不了一身狂气与猎艳心思），私下占有欲强且极护自家红颜。',
         },
     });
+
+    function getPersonalityRuleText(key, includeIntimate) {
+        const def = PERSONALITY_DEFS[key];
+        if (!def) return '';
+        return includeIntimate ? `${def.core}${def.intimate}` : def.core;
+    }
 
     const PACING_DEFS = Object.freeze({
         standard: '【标准小说节奏（按故事内时间校准）】：张弛有度，不强行速通也不原地停滞。短时间（几分钟～数小时）严禁违背常识地原地暴涨实力，可写紧凑小遭遇/试探/线索，也可穿插有烟火气的日常休整与生活癖好；中时间（半天～数天）推进完整的博弈、冲突、感情拉扯或资源收获；长时间/跳时间（一周～数月）按跨度成比例兑现积累到位后的实力突破、位阶跃升或格局改写，并开启新阶段目标。',
@@ -111,7 +108,7 @@
     });
 
     /**
-     * 档案字段定义（分组排布，参照高密度人物卡格式）
+     * 档案字段定义（分组排布，参照高密度写实人物卡格式；已移除僵化流派字段）
      */
     const PROFILE_SECTIONS = [
         {
@@ -123,7 +120,6 @@
                 { key: 'originType', label: '身份类型', aliases: ['身份类型', '来源类型', '来源'] },
                 { key: 'previousWorld', label: '穿越前所在', aliases: ['穿越前所在', '穿越前世界', '前世所在', '原世界', '来历世界'], omitIfEmptyOrNative: true },
                 { key: 'startingTier', label: '今世起点', aliases: ['今世起点', '起点阶层', '阶层定位', '开局阶层', '开局起点'] },
-                { key: 'archetype', label: '主角流派', aliases: ['主角流派', '流派', '主角类型', '成长流派', '流派模板'] },
                 { key: 'personalityType', label: '主角性格', aliases: ['主角性格', '性格模板', '性格流派'] },
                 { key: 'identity', label: '身份', aliases: ['身份', '身份背景', '背景', '身世', '现世身份', '职业身份'] },
             ],
@@ -148,7 +144,7 @@
             title: '【性格、习惯与过往】',
             fields: [
                 { key: 'personality', label: '性格与核心执念', aliases: ['性格与核心执念', '性格', '性格特点', '核心执念'] },
-                { key: 'style', label: '处事风格', aliases: ['处事风格', '行事风格', '生活习惯', '习惯与风格'] },
+                { key: 'style', label: '处事风格', aliases: ['处事风格', '行事风格', '处事方式', '生活习惯', '习惯与风格'] },
                 { key: 'lifeHistory', label: '人生经历', aliases: ['人生经历', '过往经历', '履历', '生平'] },
                 { key: 'secret', label: '不为人知的秘密', aliases: ['不为人知的秘密', '秘密', '隐秘', '隐藏秘密'] },
                 { key: 'kink', label: '性癖', aliases: ['性癖', '私密倾向', '情欲癖好', '亲密偏好'], intimateOnly: true },
@@ -170,22 +166,16 @@
 
     const ALL_FIELDS = PROFILE_SECTIONS.flatMap(sec => sec.fields);
     const CHRONICLE_ALIASES = ['新增经历', '本轮经历', '最新经历', '最新动态', '近期经历', '近期经历时间线', '大事记'];
+    const SYNC_SUMMARY_RE = /世界主角(?:建档|初始档案|档案建立|档案更新|状态更新|档案同步)/;
+    const POV_HEADER_RE = /^【世界主角\s*[·•\-:：]\s*([^】]+)】/;
 
     let isInternalGenerating = false;
     let isSyncInProgress = false;
     let initialized = false;
+    let panelEditorExpandedInCollapseMode = false;
 
     function getCtx() {
         return globalThis.SillyTavern?.getContext?.() ?? null;
-    }
-
-    function notify(type, message) {
-        const prefix = '[世界主角] ';
-        if (globalThis.toastr && typeof globalThis.toastr[type] === 'function') {
-            globalThis.toastr[type](message, '世界主角实时档案');
-        } else {
-            console.log(`${prefix}[${type}] ${message}`);
-        }
     }
 
     function getSettings() {
@@ -208,6 +198,20 @@
         ctx?.saveSettingsDebounced?.();
     }
 
+    function isBlindBoxActive() {
+        return getSettings().panelDisplayMode === 'hide';
+    }
+
+    function notify(type, message, { blindSafeMessage = null } = {}) {
+        const text = isBlindBoxActive() && blindSafeMessage ? blindSafeMessage : message;
+        const prefix = '[世界主角] ';
+        if (globalThis.toastr && typeof globalThis.toastr[type] === 'function') {
+            globalThis.toastr[type](text, '世界主角实时档案');
+        } else {
+            console.log(`${prefix}[${type}] ${text}`);
+        }
+    }
+
     function createEmptyProfile() {
         const obj = { chronicle: [] };
         for (const f of ALL_FIELDS) {
@@ -216,9 +220,6 @@
         return obj;
     }
 
-    /**
-     * 兼容旧版本（v1.0/v1.1）数据结构平滑迁移
-     */
     function normalizeProfile(raw) {
         const base = createEmptyProfile();
         if (!raw || typeof raw !== 'object') return base;
@@ -274,9 +275,6 @@
         return Boolean(name || raw.length > 20);
     }
 
-    /**
-     * 将结构化档案序列化为 <世界主角·姓名> 写实高密度世界书正文
-     */
     function formatProfileToText(profile) {
         const settings = getSettings();
         const norm = normalizeProfile(profile);
@@ -319,9 +317,6 @@
         return lines.join('\n');
     }
 
-    /**
-     * 从文本块中解析结构化字段（支持全量建档、增量更新、曲青黛风格参考卡与手动编辑）
-     */
     function parseFieldsFromText(text) {
         const result = {
             fields: {},
@@ -388,6 +383,12 @@
                         result.fields[mappedKey] = val;
                         result.hasAnyField = true;
                     }
+                    continue;
+                }
+
+                // 忽略旧版已删除的流派字段行，避免拼接到上一字段
+                if (['主角流派', '流派', '成长流派', '流派模板'].includes(rawKey)) {
+                    currentSection = null;
                     continue;
                 }
             }
@@ -652,10 +653,11 @@
     }
 
     /**
-     * 拼装各项选角约束文本
+     * 拼装各项选角约束文本（已移除流派框框，聚焦来源/起点/性别/五大性格）
      */
     function buildSelectionRules(settings) {
         const lines = [];
+        const incInt = Boolean(settings.includeIntimateFields);
 
         // 1. 身份来源 + 穿越前所在
         let isekaiDetail = '';
@@ -705,42 +707,25 @@
             lines.push('3. 性别：男女皆可，根据世界观氛围自然随机决定。');
         }
 
-        // 4. 主角流派（独立）
-        if (ARCHETYPE_DEFS[settings.archetypeMode]) {
-            lines.push(`4. 主角流派（破局方式）：必须采用 ${ARCHETYPE_DEFS[settings.archetypeMode].rule}`);
-        } else if (settings.archetypeMode === 'free') {
-            lines.push('4. 主角流派：不限流派，自由塑造最贴合世界观的独立成长与破局方式。');
-        } else {
-            lines.push(
-                '4. 主角流派（管“怎么破局”）：从以下四大流派中自然随机选定 1 种作为核心底色（切勿混杂）：',
-                `   - ${ARCHETYPE_DEFS.progression.rule}`,
-                `   - ${ARCHETYPE_DEFS.antihero.rule}`,
-                `   - ${ARCHETYPE_DEFS.prophet.rule}`,
-                `   - ${ARCHETYPE_DEFS.harem.rule}`,
-            );
-        }
-
-        // 5. 主角性格（独立）
+        // 4. 五大主角性格
         if (PERSONALITY_DEFS[settings.personalityMode]) {
-            lines.push(`5. 主角性格（处事与日常底色）：必须采用 ${PERSONALITY_DEFS[settings.personalityMode].rule}`);
+            lines.push(`4. 主角性格：必须采用 ${getPersonalityRuleText(settings.personalityMode, incInt)}`);
         } else if (settings.personalityMode === 'free') {
-            lines.push('5. 主角性格：不限模板，自由塑造立体鲜明的人格。');
+            lines.push('4. 主角性格：不限模板，自由塑造立体鲜明、有血有肉的独立人格。');
         } else {
             lines.push(
-                '5. 主角性格（与流派独立，管“怎么说话处事过日子”）：从以下四大网文主流性格中自然随机选定 1 种：',
-                `   - ${PERSONALITY_DEFS.cautious.rule}`,
-                `   - ${PERSONALITY_DEFS.witty.rule}`,
-                `   - ${PERSONALITY_DEFS.ruthless.rule}`,
-                `   - ${PERSONALITY_DEFS.gallant.rule}`,
+                '4. 主角性格：从以下五大鲜明性格中【自然随机选定 1 种】作为核心底色（切勿混杂）：',
+                `   - ${getPersonalityRuleText('cautious', incInt)}`,
+                `   - ${getPersonalityRuleText('witty', incInt)}`,
+                `   - ${getPersonalityRuleText('ruthless', incInt)}`,
+                `   - ${getPersonalityRuleText('gallant', incInt)}`,
+                `   - ${getPersonalityRuleText('arrogant_sharp', incInt)}`,
             );
         }
 
         return lines;
     }
 
-    /**
-     * 构造高密度建档字段清单模板
-     */
     function buildProfileTemplateLines(settings) {
         const lines = [
             '姓名：',
@@ -749,8 +734,7 @@
             '身份类型：世界原住民 / 意外来客（穿越者）',
             '穿越前所在：（若为意外来客/穿越者必填具体前世世界与原身份；若为原住民省略本行）',
             '今世起点：高位权贵·显赫起点 / 中层立身·烟火常人 / 微末寒门·孤身求生',
-            '主角流派：底层破局·升级掌控型 / 清醒利己·道德灰区型 / 先知·局外人破局型 / 风月纵横·红颜相伴型',
-            '主角性格：稳健苟道·谨慎务实型 / 洒脱机智·烟火乐子人型 / 冷峻果决·枭雄野心型 / 风流多情·倜傥撩人型',
+            '主角性格：稳健苟道·谨慎务实型 / 洒脱机智·烟火乐子人型 / 冷峻果决·枭雄野心型 / 风流多情·倜傥撩人型 / 嚣张纨绔·外狂内缜型',
             '身份：（具体职位、派系归属、出身来路）',
             '实力/位阶与积累：（自适应当前世界观，写明当前层次、天赋长短板与当前瓶颈/积累）',
             '功法/能力与持有资源：（列出具体招式/功法/技能/装备名称、属性品阶与局限/代价）',
@@ -758,15 +742,15 @@
             '三围/体格：（女性写具体三围罩杯与比例；男性写肩宽体格与线条）',
             '容貌：（具象五官、肤色神态、发饰衣着细节与标志性特征，拒绝空泛形容）',
             '身材：（体态线条、着装气质与行走仪态）',
-            '性格与核心执念：（鲜明性格底色、弱点与非做不可的执念）',
-            '处事风格：（待人接物方式、思维习惯及具象生活小癖好/反差细节）',
+            '性格与核心执念：（鲜明性格底色、欲望倾向、弱点与非做不可的执念）',
+            '处事风格：（待人接物方式、算计/行事习惯及具象生活小癖好/反差细节）',
             '人生经历：（带关键年龄节点与转折的简明履历）',
             '不为人知的秘密：（暗藏的致命隐秘、真实目的或足以搅动大局的未爆伏笔）',
         ];
 
         if (settings.includeIntimateFields) {
             lines.push(
-                '性癖：（贴合人设反差感与隐藏渴望的亲密偏好）',
+                '性癖：（贴合人设反差感、旺盛欲望与隐藏渴望的亲密偏好）',
                 '性经历：（明确情感与亲密过往，贴合其年龄、性格与出身）',
             );
         }
@@ -784,9 +768,6 @@
         return lines;
     }
 
-    /**
-     * 构造并更新动态注入到提示词中的规则
-     */
     function updatePromptInjection() {
         const ctx = getCtx();
         if (!ctx || typeof ctx.setExtensionPrompt !== 'function') return;
@@ -814,8 +795,8 @@
                 '【世界主角系统 · 开局建档指令】',
                 '当前世界尚未选定「世界主角」。你必须在本轮回复中从除 {{user}} 以外的人物里选定 1 名角色作为本世界的「世界主角」：',
                 ...buildSelectionRules(settings),
-                '6. 写作颗粒度硬要求：绝对不能选择 {{user}}；禁止干瘪空洞的标签堆砌！实力须写出长短板，能力/功法/装备须给具体名称与限制，容貌体态须具象传神，处事风格须带具体生活小癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
-                '7. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入聊天世界书）：',
+                '5. 写作颗粒度硬要求：绝对不能选择 {{user}}；禁止干瘪空洞的标签堆砌！实力须写出长短板，能力/功法/装备须给具体名称与限制，容貌体态须具象传神，处事风格须带具体生活小癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
+                '6. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入聊天世界书）：',
                 '<details><summary>【世界主角建档】</summary>',
                 ...buildProfileTemplateLines(settings),
                 '</details>',
@@ -823,7 +804,7 @@
         } else {
             const p = state.profile || {};
             const protagName = p.name || '世界主角';
-            const metaTags = [p.originType, p.startingTier, p.archetype, p.personalityType]
+            const metaTags = [p.originType, p.startingTier, p.personalityType]
                 .map(s => (s || '').trim())
                 .filter(Boolean)
                 .join(' · ');
@@ -832,17 +813,18 @@
 
             parts.push(
                 `【世界主角系统 · 每轮叙事与实时同步（当前主角：${protagName}${metaTags ? ` | ${metaTags}` : ''}）】`,
-                `当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书档案设定、流派破局逻辑与性格习惯${prevWorldHint}${timeAnchorHint}。`,
+                `当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书档案设定${prevWorldHint}${timeAnchorHint}。`,
             );
         }
 
         parts.push(
             '',
-            '【每轮幕后经历与时间节奏规则（强制执行）】',
+            '【自然发展驱动原则与每轮幕后经历规则（强制执行）】',
             '1. 同场豁免判定（最高优先级）：若本轮正文中「世界主角」已与 {{user}} 处于同一场景（同处一地、彼此在场、同行、交谈、交战或直接交互），则【完全不要】输出幕后经历段落，也严禁写出“因同场故省略”之类的说明。',
-            `2. 异地幕后描写：若「世界主角」本轮未与 {{user}} 同处一场景，必须在正文末尾用分隔线 \`---\` 隔开，以 \`【世界主角 · 角色名】\` 为标题，用约 ${targetWords} 字（${minWords}~${maxWords}字）的小说化笔触描写他在同一时间线下的实时经历。`,
-            `3. 时间驱动与张弛节奏：先对比档案中的「当前时间锚点」与本轮正文实际时间流逝，再决定推进幅度。${pacingRule}`,
-            '4. 日常与事件融合：允许并鼓励在风波间隙适度穿插符合其性格与小癖好的日常生活（吃饭、休整、修炼打磨、逛市集、盘点筹码、风月闲趣等），让人物活在烟火气里；但日常须带性格细节、微小积累或暗线伏笔，避免连续多段毫无波澜的空洞流水账。一旦当前阶段目标达成，自然衔接更高一阶的新目标。',
+            `2. 异地幕后描写：若「世界主角」本轮未与 {{user}} 同处一场景，必须在正文末尾用分隔线 \`---\` 隔开，另起一行以 \`【世界主角 · 角色名】\` 为标题，用约 ${targetWords} 字（${minWords}~${maxWords}字）的小说化笔触描写他在同一时间线下的实时经历。`,
+            '3. 处境 × 性格 × 处事方式自然驱动：严禁套用僵化剧本套路！主角的一切决策、破局手段、日常消遣、人际与风月互动，必须自然地从他此刻的「实时处境与阶层起点」「主角性格」「处事风格」「能力短板」以及（若为来客）「穿越前习性」中生长出来。',
+            `4. 时间驱动与张弛节奏：先对比档案中的「当前时间锚点」与本轮正文实际时间流逝，再决定推进幅度。${pacingRule}`,
+            '5. 日常与事件融合：允许并鼓励在风波间隙适度穿插符合其性格与小癖好的日常生活（吃饭、休整、修炼打磨、逛市集、品酒风月、盘点筹码等），让人物活在烟火气里；但日常须带性格细节、微小积累或暗线伏笔，避免连续多段毫无波澜的空洞流水账。一旦当前阶段目标达成，自然衔接更高一阶的新目标。',
         );
 
         if (active && settings.syncMode === 'tag') {
@@ -869,9 +851,6 @@
         ctx.setExtensionPrompt(PROMPT_KEY, promptText, posInChat, Number(settings.injectDepth) || 1, false, roleSystem);
     }
 
-    /**
-     * 使用后台静默生成（generateQuietPrompt）一键选定主角并写入世界书
-     */
     async function rollNewProtagonistViaAI() {
         const ctx = getCtx();
         if (!ctx || typeof ctx.generateQuietPrompt !== 'function') {
@@ -887,7 +866,7 @@
         const quietPrompt = [
             '请根据当前世界观、角色卡设定、已启用世界书与现有聊天内容，选定一名除 {{user}} 以外的角色作为本局的「世界主角」，并撰写高密度写实人物档案。',
             ...buildSelectionRules(settings),
-            '6. 写作要求：拒绝空泛标签堆砌！实力须写明天赋长短板，能力/功法/装备须有具体名称、属性品阶与局限，容貌体态须具象传神，处事风格须写具体生活癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
+            '5. 写作要求：拒绝空泛标签堆砌！实力须写明天赋长短板，能力/功法/装备须有具体名称、属性品阶与局限，容貌体态须具象传神，处事风格须写具体生活癖好，人生经历须带年龄节点，秘密须能牵动后续大局。',
             '请只输出标准纯文本人物档案，不要输出任何开场白、解释或多余对话，严格按以下字段逐行输出：',
             ...buildProfileTemplateLines(settings),
         ].join('\n');
@@ -917,7 +896,11 @@
             refreshUI();
 
             if (ok) {
-                notify('success', `已选定世界主角「${state.profile.name || '已建档'}」并写入聊天世界书！`);
+                notify(
+                    'success',
+                    `已选定世界主角「${state.profile.name || '已建档'}」并写入聊天世界书！`,
+                    { blindSafeMessage: '已选定本局世界主角并在后台写入聊天世界书（盲盒模式已隐藏详情）。' },
+                );
             }
         } catch (err) {
             console.error('[WorldProtagonist] rollNewProtagonistViaAI error:', err);
@@ -928,9 +911,6 @@
         }
     }
 
-    /**
-     * 使用后台静默生成（generateQuietPrompt）根据最新剧情增量更新世界主角档案
-     */
     async function silentUpdateProtagonistViaAI(latestMessageText = '') {
         const ctx = getCtx();
         if (!ctx || typeof ctx.generateQuietPrompt !== 'function') {
@@ -981,7 +961,11 @@
             const output = await ctx.generateQuietPrompt({ quietPrompt });
             const trimmed = (output || '').trim();
             if (!trimmed || /^无变化[。！!.]?$/.test(trimmed)) {
-                notify('info', `主角「${state.profile.name || '世界主角'}」本轮档案无变动。`);
+                notify(
+                    'info',
+                    `主角「${state.profile.name || '世界主角'}」本轮档案无变动。`,
+                    { blindSafeMessage: '世界主角本轮档案无变动。' },
+                );
                 return;
             }
 
@@ -996,7 +980,11 @@
             refreshUI();
 
             if (ok) {
-                notify('success', `已实时更新「${state.profile.name || '世界主角'}」的世界书档案！`);
+                notify(
+                    'success',
+                    `已实时更新「${state.profile.name || '世界主角'}」的世界书档案！`,
+                    { blindSafeMessage: '世界主角档案已在后台实时同步更新。' },
+                );
             }
         } catch (err) {
             console.error('[WorldProtagonist] silentUpdateProtagonistViaAI error:', err);
@@ -1007,17 +995,153 @@
         }
     }
 
-    function styleRenderedDetails(mesId) {
+    // =========================================================================
+    // 聊天气泡三态可见性引擎（直接显示 / 折叠收起 / 完全隐藏无法查看）
+    // =========================================================================
+
+    function isSyncDetailsElement(el) {
+        if (!el || el.tagName !== 'DETAILS') return false;
+        const summaryText = el.querySelector('summary')?.textContent || '';
+        return SYNC_SUMMARY_RE.test(summaryText);
+    }
+
+    function applySyncDetailsMode(el, mode) {
+        el.classList.add('wp-sync-details');
+        if (mode === 'hide') {
+            el.classList.add('wp-force-hide');
+            el.open = false;
+        } else if (mode === 'show') {
+            el.classList.remove('wp-force-hide');
+            el.open = true;
+        } else {
+            el.classList.remove('wp-force-hide');
+            el.open = false;
+        }
+    }
+
+    function applyPovWrapperMode(wrapper, mode) {
+        wrapper.classList.remove('wp-pov-mode-show', 'wp-pov-mode-collapse', 'wp-pov-mode-hide');
+        if (mode === 'hide') {
+            wrapper.classList.add('wp-pov-mode-hide');
+            wrapper.classList.remove('wp-expanded');
+        } else if (mode === 'collapse') {
+            wrapper.classList.add('wp-pov-mode-collapse');
+            wrapper.classList.remove('wp-expanded');
+            const bar = wrapper.querySelector('.wp-pov-collapse-bar');
+            if (bar) {
+                const label = wrapper.dataset.wpTitle || '世界主角幕后经历';
+                bar.textContent = `▶ ${label}（点击展开）`;
+            }
+        } else {
+            wrapper.classList.add('wp-pov-mode-show');
+        }
+    }
+
+    /**
+     * 查找并包装单条消息 DOM 中的「世界主角幕后经历」段落（幂等，不修改原始聊天文本 chat[i].mes）
+     */
+    function ensurePovWrappedInMesText(mesTextEl) {
+        if (!mesTextEl) return;
+        const existing = mesTextEl.querySelector('.wp-pov-wrapper');
+        if (existing) return existing;
+
+        const children = Array.from(mesTextEl.children);
+        let headerIdx = -1;
+        let matchedTitle = '';
+
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            if (isSyncDetailsElement(child) || child.classList.contains('wp-pov-wrapper')) continue;
+            const text = (child.textContent || '').trim();
+            const m = text.match(POV_HEADER_RE);
+            if (m) {
+                headerIdx = i;
+                matchedTitle = `【世界主角 · ${m[1].trim()}】`;
+                break;
+            }
+        }
+
+        if (headerIdx === -1) return null;
+
+        let startIdx = headerIdx;
+        if (startIdx > 0 && children[startIdx - 1].tagName === 'HR') {
+            startIdx -= 1;
+        }
+
+        let endIdx = children.length;
+        for (let i = headerIdx + 1; i < children.length; i++) {
+            if (isSyncDetailsElement(children[i])) {
+                endIdx = i;
+                break;
+            }
+        }
+
+        const nodesToWrap = children.slice(startIdx, endIdx);
+        if (nodesToWrap.length === 0) return null;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'wp-pov-wrapper';
+        wrapper.dataset.wpTitle = matchedTitle;
+
+        const bar = document.createElement('div');
+        bar.className = 'wp-pov-collapse-bar';
+        bar.setAttribute('role', 'button');
+        bar.setAttribute('tabindex', '0');
+        bar.textContent = `▶ ${matchedTitle}（点击展开）`;
+
+        const toggleExpand = () => {
+            if (!wrapper.classList.contains('wp-pov-mode-collapse')) return;
+            const expanded = wrapper.classList.toggle('wp-expanded');
+            bar.textContent = expanded
+                ? `▼ ${matchedTitle}（点击收起）`
+                : `▶ ${matchedTitle}（点击展开）`;
+        };
+        bar.addEventListener('click', toggleExpand);
+        bar.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleExpand();
+            }
+        });
+
+        const body = document.createElement('div');
+        body.className = 'wp-pov-body';
+
+        mesTextEl.insertBefore(wrapper, nodesToWrap[0]);
+        for (const node of nodesToWrap) {
+            body.appendChild(node);
+        }
+        wrapper.appendChild(bar);
+        wrapper.appendChild(body);
+        return wrapper;
+    }
+
+    /**
+     * 对指定消息（或整个聊天列表）应用当前的显示/折叠/隐藏设置
+     */
+    function applyMessageVisibility(mesId) {
         try {
-            const selector = mesId !== undefined ? `.mes[mesid="${mesId}"] .mes_text details` : '.mes .mes_text details';
-            document.querySelectorAll(selector).forEach(el => {
-                const summary = el.querySelector('summary')?.textContent || '';
-                if (/世界主角(?:建档|初始档案|档案建立|档案更新|状态更新|档案同步)/.test(summary)) {
-                    el.classList.add('wp-sync-details');
+            const settings = getSettings();
+            const selector = mesId !== undefined
+                ? `.mes[mesid="${mesId}"] .mes_text`
+                : '.mes .mes_text';
+
+            document.querySelectorAll(selector).forEach(mesTextEl => {
+                // 1. 处理建档 / 档案更新 <details> 同步块
+                mesTextEl.querySelectorAll('details').forEach(det => {
+                    if (isSyncDetailsElement(det)) {
+                        applySyncDetailsMode(det, settings.syncDisplayMode);
+                    }
+                });
+
+                // 2. 处理末尾 ~200 字世界主角幕后经历
+                const wrapper = ensurePovWrappedInMesText(mesTextEl);
+                if (wrapper) {
+                    applyPovWrapperMode(wrapper, settings.povDisplayMode);
                 }
             });
-        } catch {
-            // 忽略 DOM 美化错误
+        } catch (err) {
+            console.warn('[WorldProtagonist] applyMessageVisibility error:', err);
         }
     }
 
@@ -1034,7 +1158,7 @@
         if (!msg || msg.is_user || msg.is_system) return;
         if (!msg.mes || typeof msg.mes !== 'string') return;
 
-        styleRenderedDetails(index);
+        applyMessageVisibility(index);
 
         const state = getChatState(true);
         if (!state) return;
@@ -1090,10 +1214,15 @@
 
                 updatePromptInjection();
                 refreshUI();
+                setTimeout(() => applyMessageVisibility(index), 50);
 
                 if (ok) {
                     const actionLabel = profileBlock ? '建档并写入' : '实时更新';
-                    notify('success', `已${actionLabel}「${state.profile.name || '世界主角'}」的世界书档案`);
+                    notify(
+                        'success',
+                        `已${actionLabel}「${state.profile.name || '世界主角'}」的世界书档案`,
+                        { blindSafeMessage: `世界主角档案已在后台${actionLabel}至聊天世界书。` },
+                    );
                 }
                 return;
             }
@@ -1249,9 +1378,11 @@
         setValue('wp_isekai_custom', settings.isekaiCustomOrigin || '');
         setValue('wp_starting_tier_mode', settings.startingTierMode);
         setValue('wp_gender_mode', settings.genderMode);
-        setValue('wp_archetype_mode', settings.archetypeMode);
         setValue('wp_personality_mode', settings.personalityMode);
         setValue('wp_pacing_mode', settings.pacingMode);
+        setValue('wp_pov_display_mode', settings.povDisplayMode);
+        setValue('wp_sync_display_mode', settings.syncDisplayMode);
+        setValue('wp_panel_display_mode', settings.panelDisplayMode);
         setValue('wp_sync_mode', settings.syncMode);
         setValue('wp_pov_words', settings.povWordCount);
         setValue('wp_inject_depth', settings.injectDepth);
@@ -1275,12 +1406,23 @@
         const badge = document.getElementById('wp_status_badge');
         const meta = document.getElementById('wp_status_meta');
         const editor = document.getElementById('wp_profile_editor');
+        const editorBodyWrap = document.getElementById('wp_editor_body_wrap');
+        const editorCollapseBar = document.getElementById('wp_editor_collapse_bar');
+        const editorLockedNotice = document.getElementById('wp_editor_locked_notice');
+
+        const active = hasActiveProtagonist(state);
+        const panelMode = settings.panelDisplayMode;
 
         if (badge && meta) {
-            if (hasActiveProtagonist(state)) {
+            if (panelMode === 'hide') {
+                badge.textContent = active
+                    ? '🔒 盲盒隐藏模式 · 世界主角已激活'
+                    : '🔒 盲盒隐藏模式 · 等待选定世界主角';
+                meta.textContent = active ? '后台实时同步中' : '开局自动选定';
+            } else if (active) {
                 const p = state.profile || {};
                 const name = p.name || '已建档角色';
-                const tags = [p.originType, p.startingTier, p.archetype, p.personalityType]
+                const tags = [p.originType, p.startingTier, p.personalityType]
                     .map(s => (s || '').trim())
                     .filter(Boolean);
                 const suffix = tags.length > 0 ? `（${tags.join(' · ')}）` : '';
@@ -1292,8 +1434,27 @@
             }
         }
 
+        if (editorBodyWrap && editorCollapseBar && editorLockedNotice) {
+            if (panelMode === 'hide') {
+                editorBodyWrap.classList.add('wp-hidden');
+                editorCollapseBar.classList.add('wp-hidden');
+                editorLockedNotice.classList.remove('wp-hidden');
+            } else if (panelMode === 'collapse') {
+                editorLockedNotice.classList.add('wp-hidden');
+                editorCollapseBar.classList.remove('wp-hidden');
+                editorBodyWrap.classList.toggle('wp-hidden', !panelEditorExpandedInCollapseMode);
+                editorCollapseBar.textContent = panelEditorExpandedInCollapseMode
+                    ? '▼ 收起当前世界主角档案'
+                    : '▶ 点击展开查看 / 编辑当前世界主角档案';
+            } else {
+                editorLockedNotice.classList.add('wp-hidden');
+                editorCollapseBar.classList.add('wp-hidden');
+                editorBodyWrap.classList.remove('wp-hidden');
+            }
+        }
+
         if (editor && document.activeElement !== editor) {
-            editor.value = state?.rawText || '';
+            editor.value = panelMode === 'hide' ? '' : (state?.rawText || '');
         }
 
         const undoBtn = document.getElementById('wp_btn_undo');
@@ -1335,7 +1496,7 @@
                 </label>
                 <label class="wp-checkbox-row">
                     <input id="wp_include_intimate" type="checkbox" />
-                    <span>档案包含亲密/私密设定（性癖与性经历）</span>
+                    <span>包含亲密/私密设定（强欲望底色、性癖与性经历）</span>
                 </label>
                 <label class="wp-checkbox-row">
                     <input id="wp_strip_tags" type="checkbox" />
@@ -1343,6 +1504,7 @@
                 </label>
             </div>
 
+            <div class="wp-sub-title">🎭 主角生成设置（由处境 × 性格 × 处事方式自然发展）</div>
             <div class="wp-grid">
                 <div class="wp-field">
                     <label for="wp_origin_mode">开局选角来源</label>
@@ -1387,24 +1549,14 @@
                     </select>
                 </div>
                 <div class="wp-field">
-                    <label for="wp_archetype_mode">主角流派模板（独立）</label>
-                    <select id="wp_archetype_mode" class="text_pole">
-                        <option value="random">随机（四大流派随机抽选）</option>
-                        <option value="progression">底层破局·升级掌控型</option>
-                        <option value="antihero">清醒利己·道德灰区型</option>
-                        <option value="prophet">先知·局外人破局型</option>
-                        <option value="harem">风月纵横·红颜相伴型</option>
-                        <option value="free">自由发挥（不限流派）</option>
-                    </select>
-                </div>
-                <div class="wp-field">
-                    <label for="wp_personality_mode">主角性格模板（独立）</label>
+                    <label for="wp_personality_mode">主角性格模板</label>
                     <select id="wp_personality_mode" class="text_pole">
-                        <option value="random">随机（四大性格随机抽选）</option>
+                        <option value="random">随机（五大性格随机抽选）</option>
                         <option value="cautious">稳健苟道·谨慎务实型</option>
                         <option value="witty">洒脱机智·烟火乐子人型</option>
                         <option value="ruthless">冷峻果决·枭雄野心型</option>
                         <option value="gallant">风流多情·倜傥撩人型</option>
+                        <option value="arrogant_sharp">嚣张纨绔·外狂内缜型</option>
                         <option value="free">自由发挥（不限性格）</option>
                     </select>
                 </div>
@@ -1416,6 +1568,38 @@
                         <option value="relaxed">舒缓写实节奏（侧重日常沉淀）</option>
                     </select>
                 </div>
+            </div>
+
+            <div class="wp-sub-title">👁️ 显示 / 折叠 / 防剧透隐藏设置（切换即时生效）</div>
+            <div class="wp-grid">
+                <div class="wp-field">
+                    <label for="wp_pov_display_mode">聊天内 200 字幕后经历</label>
+                    <select id="wp_pov_display_mode" class="text_pole">
+                        <option value="show">直接显示</option>
+                        <option value="collapse">折叠收起（点击可展开）</option>
+                        <option value="hide">完全隐藏（无法查看）</option>
+                    </select>
+                </div>
+                <div class="wp-field">
+                    <label for="wp_sync_display_mode">聊天内建档/更新同步块</label>
+                    <select id="wp_sync_display_mode" class="text_pole">
+                        <option value="collapse">折叠收起（默认）</option>
+                        <option value="show">直接展开显示</option>
+                        <option value="hide">完全隐藏（无法查看）</option>
+                    </select>
+                </div>
+                <div class="wp-field wp-full-row">
+                    <label for="wp_panel_display_mode">本面板主角信息与档案编辑框</label>
+                    <select id="wp_panel_display_mode" class="text_pole">
+                        <option value="show">直接显示（可查看与编辑）</option>
+                        <option value="collapse">折叠收起（点击可展开）</option>
+                        <option value="hide">完全隐藏（盲盒防剧透，无法查看）</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="wp-sub-title">⚙️ 同步与高级参数</div>
+            <div class="wp-grid">
                 <div class="wp-field">
                     <label for="wp_sync_mode">档案实时更新模式</label>
                     <select id="wp_sync_mode" class="text_pole">
@@ -1452,15 +1636,23 @@
             </div>
 
             <div class="wp-section">
-                <label for="wp_profile_editor" style="display:block;font-size:0.85em;margin-bottom:4px;opacity:0.9;">
-                    当前世界主角档案（可随时手动修改并写回世界书）
-                </label>
-                <textarea id="wp_profile_editor" class="text_pole wp-textarea" placeholder="尚未建档。开始对话首轮会自动选角建档，或直接点击上方「🎲 立即选角建档」。"></textarea>
-                <div class="wp-btn-row">
-                    <button id="wp_btn_save_manual" class="menu_button" type="button">💾 保存手动修改并写入世界书</button>
+                <button id="wp_editor_collapse_bar" class="menu_button wp-full-btn wp-hidden" type="button">
+                    ▶ 点击展开查看 / 编辑当前世界主角档案
+                </button>
+                <div id="wp_editor_locked_notice" class="wp-locked-notice wp-hidden">
+                    🔒 当前处于「完全隐藏（盲盒防剧透）」模式，无法查看主角详情与档案内容。后台仍会实时维护并写入世界书；随时将上方「本面板主角信息与档案编辑框」切回「直接显示」或「折叠收起」即可揭晓。
+                </div>
+                <div id="wp_editor_body_wrap">
+                    <label for="wp_profile_editor" style="display:block;font-size:0.85em;margin-bottom:4px;opacity:0.9;">
+                        当前世界主角档案（可随时手动修改并写回世界书）
+                    </label>
+                    <textarea id="wp_profile_editor" class="text_pole wp-textarea" placeholder="尚未建档。开始对话首轮会自动选角建档，或直接点击上方「🎲 立即选角建档」。"></textarea>
+                    <div class="wp-btn-row">
+                        <button id="wp_btn_save_manual" class="menu_button" type="button">💾 保存手动修改并写入世界书</button>
+                    </div>
                 </div>
                 <div class="wp-hint">
-                    提示：档案会自动写入当前对话专属的「聊天世界书（Chat Lore）」并设为蓝灯常驻，不同存档互不干扰。剧情成长严格依据「当前时间锚点」的故事内时间流逝推进，允许穿插烟火气日常。
+                    提示：档案会自动写入当前对话专属的「聊天世界书（Chat Lore）」并设为蓝灯常驻。隐藏幕后经历仅在界面不可见，原文仍保留在上下文中，保证 AI 记忆连贯不断档。
                 </div>
             </div>
         </div>
@@ -1523,11 +1715,6 @@
             saveSettings();
             updatePromptInjection();
         });
-        bindChange('wp_archetype_mode', (e) => {
-            getSettings().archetypeMode = e.target.value;
-            saveSettings();
-            updatePromptInjection();
-        });
         bindChange('wp_personality_mode', (e) => {
             getSettings().personalityMode = e.target.value;
             saveSettings();
@@ -1537,6 +1724,24 @@
             getSettings().pacingMode = e.target.value;
             saveSettings();
             updatePromptInjection();
+        });
+        bindChange('wp_pov_display_mode', (e) => {
+            getSettings().povDisplayMode = e.target.value;
+            saveSettings();
+            applyMessageVisibility();
+        });
+        bindChange('wp_sync_display_mode', (e) => {
+            getSettings().syncDisplayMode = e.target.value;
+            saveSettings();
+            applyMessageVisibility();
+        });
+        bindChange('wp_panel_display_mode', (e) => {
+            getSettings().panelDisplayMode = e.target.value;
+            if (e.target.value !== 'collapse') {
+                panelEditorExpandedInCollapseMode = false;
+            }
+            saveSettings();
+            refreshUI();
         });
         bindChange('wp_sync_mode', (e) => {
             getSettings().syncMode = e.target.value;
@@ -1561,6 +1766,11 @@
         bindChange('wp_max_chronicle', (e) => {
             getSettings().maxChronicleItems = Math.max(2, Math.min(20, Number(e.target.value) || 8));
             saveSettings();
+        });
+
+        document.getElementById('wp_editor_collapse_bar')?.addEventListener('click', () => {
+            panelEditorExpandedInCollapseMode = !panelEditorExpandedInCollapseMode;
+            refreshUI();
         });
 
         document.getElementById('wp_btn_roll')?.addEventListener('click', () => rollNewProtagonistViaAI());
@@ -1602,9 +1812,10 @@
         const { eventSource, event_types } = ctx;
 
         const onChatChanged = () => {
+            panelEditorExpandedInCollapseMode = false;
             updatePromptInjection();
             refreshUI();
-            setTimeout(() => styleRenderedDetails(), 150);
+            setTimeout(() => applyMessageVisibility(), 150);
         };
 
         if (event_types.CHAT_CHANGED) {
@@ -1627,7 +1838,7 @@
         }
         if (event_types.CHARACTER_MESSAGE_RENDERED) {
             eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, (mesId) => {
-                styleRenderedDetails(mesId);
+                applyMessageVisibility(mesId);
             });
         }
     }
@@ -1646,7 +1857,8 @@
         bindEvents();
         updatePromptInjection();
         refreshUI();
-        console.log('[WorldProtagonist] v1.2.0 插件初始化完成');
+        setTimeout(() => applyMessageVisibility(), 250);
+        console.log('[WorldProtagonist] v1.3.0 插件初始化完成');
     }
 
     if (typeof globalThis.jQuery === 'function') {

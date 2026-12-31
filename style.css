@@ -1,7 +1,16 @@
-/* 世界主角实时档案 (World Protagonist) - SillyTavern Extension Styles */
+/* 世界主角实时档案 (World Protagonist) v1.3.0 - SillyTavern Extension Styles */
 
 #world_protagonist_settings .wp-section {
     margin-bottom: 10px;
+}
+
+#world_protagonist_settings .wp-sub-title {
+    font-size: 0.86em;
+    font-weight: 600;
+    opacity: 0.9;
+    margin: 10px 0 6px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.12));
 }
 
 #world_protagonist_settings .wp-status-bar {
@@ -65,13 +74,30 @@
     margin: 8px 0;
 }
 
-#world_protagonist_settings .wp-btn-row .menu_button {
+#world_protagonist_settings .wp-btn-row .menu_button,
+#world_protagonist_settings .wp-full-btn {
     flex: 1 1 auto;
     min-width: 110px;
     justify-content: center;
     gap: 5px;
     font-size: 0.86em;
     padding: 5px 8px;
+}
+
+#world_protagonist_settings .wp-full-btn {
+    width: 100%;
+    margin: 6px 0;
+}
+
+#world_protagonist_settings .wp-locked-notice {
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px dashed var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.25));
+    background: var(--SmartThemeBlurTintColor, rgba(0, 0, 0, 0.18));
+    font-size: 0.86em;
+    line-height: 1.55;
+    opacity: 0.88;
+    margin: 8px 0;
 }
 
 #world_protagonist_settings .wp-textarea {
@@ -93,11 +119,12 @@
     margin-top: 4px;
 }
 
-#world_protagonist_settings .wp-hidden {
+#world_protagonist_settings .wp-hidden,
+.wp-force-hide {
     display: none !important;
 }
 
-/* 聊天气泡内的折叠档案块轻微美化 */
+/* 聊天气泡内同步标签块（建档 / 档案更新） */
 .mes_text details.wp-sync-details {
     margin-top: 8px;
     padding: 4px 10px;
@@ -111,4 +138,45 @@
     cursor: pointer;
     user-select: none;
     font-weight: 600;
+}
+
+/* 聊天气泡内 200 字幕后经历：显示 / 折叠 / 完全隐藏三态 */
+.mes_text .wp-pov-wrapper.wp-pov-mode-hide {
+    display: none !important;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-show > .wp-pov-collapse-bar {
+    display: none;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-show > .wp-pov-body {
+    display: block;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-collapse > .wp-pov-collapse-bar {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
+    background: var(--SmartThemeBlurTintColor, rgba(0, 0, 0, 0.16));
+    font-size: 0.88em;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.9;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-collapse > .wp-pov-collapse-bar:hover {
+    opacity: 1;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-collapse:not(.wp-expanded) > .wp-pov-body {
+    display: none;
+}
+
+.mes_text .wp-pov-wrapper.wp-pov-mode-collapse.wp-expanded > .wp-pov-body {
+    display: block;
+    margin-top: 4px;
 }
