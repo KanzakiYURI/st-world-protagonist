@@ -20,6 +20,7 @@
         enabled: true,
         injectRules: true,
         originMode: 'random', // 'random' | 'native' | 'outsider'
+        archetypeMode: 'random', // 'random' | 'progression' | 'antihero' | 'prophet' | 'free'
         povWordCount: 200,
         injectDepth: 1,
         syncMode: 'tag', // 'tag' | 'silent_ai' | 'manual'
@@ -28,9 +29,40 @@
         maxChronicleItems: 8,
     });
 
+    const ARCHETYPE_DEFS = Object.freeze({
+        progression: {
+            label: '底层破局·升级掌控型',
+            rule: '【底层破局·升级掌控型】：开局处于弱势、被轻视或身处绝境，凭韧性、机缘、独特天赋或吃透底层规则步步破局、积攒筹码，打破资源与阶层壁垒；讲究算清账、靠自己稳步变强，绝不靠无脑嘴炮或天降光环。',
+        },
+        antihero: {
+            label: '清醒利己·道德灰区型',
+            rule: '【清醒利己·道德灰区型】：不圣母、不轻易交心、重视利弊权衡与底牌留存；可偏稳健苟道发育，也可带锋芒、狠辣或偏执手腕，在残酷世界里靠清醒头脑与布局谋求生路与主导权。',
+        },
+        prophet: {
+            label: '先知·局外人破局型',
+            rule: '【先知·局外人破局型】：手握某种“世界之外的视角”（如前世记忆/重生、残缺剧本/预知片段、现代或异世知识、或外来者隐秘情报）；前期善用信息差避险牟利、提前落子，中后期因蝴蝶效应导致既定轨迹偏离失控而被迫在未知局势中硬扛破局。',
+        },
+    });
+
+    function getArchetypeInstruction(mode) {
+        if (mode === 'progression' || mode === 'antihero' || mode === 'prophet') {
+            return `主角流派必须采用 ${ARCHETYPE_DEFS[mode].rule}`;
+        }
+        if (mode === 'free') {
+            return '主角流派不限，可根据当前世界观氛围自由塑造最贴合的独立主角人格。';
+        }
+        return [
+            '主角流派须从以下三大主流流派中【自然随机选定 1 种】作为核心底色（切勿三者混杂，须特征鲜明）：',
+            `  - ${ARCHETYPE_DEFS.progression.rule}`,
+            `  - ${ARCHETYPE_DEFS.antihero.rule}`,
+            `  - ${ARCHETYPE_DEFS.prophet.rule}`,
+        ].join('\n');
+    }
+
     const FIELD_ORDER = [
         { key: 'name', label: '姓名', aliases: ['姓名', '名字', '角色名', '主角名'] },
         { key: 'originType', label: '身份类型', aliases: ['身份类型', '来源类型', '来源', '类型'] },
+        { key: 'archetype', label: '主角流派', aliases: ['主角流派', '流派', '主角类型', '成长流派', '流派模板'] },
         { key: 'background', label: '身份背景', aliases: ['身份背景', '背景', '身世', '身份'] },
         { key: 'appearance', label: '外貌特征', aliases: ['外貌特征', '外貌', '形象'] },
         { key: 'personality', label: '性格与核心执念', aliases: ['性格与核心执念', '性格特点', '性格', '核心执念'] },
@@ -97,6 +129,7 @@
         return {
             name: '',
             originType: '',
+            archetype: '',
             background: '',
             appearance: '',
             personality: '',
@@ -560,6 +593,7 @@
             originRule = '身份来源必须选择「意外来客」（来自异界、远方或突发闯入本世界的外来者），并给出合理融入当前世界观的抵达契机。';
         }
 
+        const archetypeRule = getArchetypeInstruction(settings.archetypeMode);
         const parts = [];
 
         if (!active) {
@@ -567,11 +601,13 @@
                 '【世界主角系统 · 开局建档指令】',
                 '当前世界尚未选定「世界主角」。你必须在本轮回复中从除 {{user}} 以外的人物里选定 1 名角色作为本世界的「世界主角」：',
                 `1. ${originRule}`,
-                '2. 不得选择 {{user}}；须具备独立人格、鲜明性格与缺陷、贴合世界观的能力资源与可持续推进的独立主线目标。',
-                '3. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入世界书）：',
+                `2. ${archetypeRule}`,
+                '3. 不得选择 {{user}}；须具备独立人格、鲜明性格与缺陷、贴合世界观的能力资源与可持续推进的独立主线目标，严禁塑造成无脑圣母或围着 {{user}} 转的工具人。',
+                '4. 在本轮正文结束后，按以下可折叠格式输出完整初始档案（插件会自动提取并写入世界书）：',
                 '<details><summary>【世界主角建档】</summary>',
                 '姓名：',
                 '身份类型：世界原住民 / 意外来客',
+                '主角流派：底层破局·升级掌控型 / 清醒利己·道德灰区型 / 先知·局外人破局型',
                 '身份背景：',
                 '外貌特征：',
                 '性格与核心执念：',
@@ -586,9 +622,13 @@
             );
         } else {
             const protagName = state.profile?.name || '世界主角';
+            const protagArchetype = (state.profile?.archetype || '').trim();
+            const archetypeHint = protagArchetype
+                ? `；行文与抉择必须持续贴合其「${protagArchetype}」的核心行为逻辑与爽感/张力`
+                : '';
             parts.push(
-                `【世界主角系统 · 每轮叙事与实时同步（当前主角：${protagName}）】`,
-                '当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书中的【世界主角档案】并保持连续性。',
+                `【世界主角系统 · 每轮叙事与实时同步（当前主角：${protagName}${protagArchetype ? ` · ${protagArchetype}` : ''}）】`,
+                `当前世界主角已锁定并载入世界书，严禁重新选角或替换主角；严格遵循世界书中的【世界主角档案】并保持连续性${archetypeHint}。`,
             );
         }
 
@@ -641,13 +681,18 @@
             originHint = '身份类型必须为「意外来客」（外来者/穿越者/突发闯入本世界的异乡人）';
         }
 
+        const archetypeHint = getArchetypeInstruction(settings.archetypeMode);
+
         const quietPrompt = [
             '请根据当前世界观、角色卡设定、已启用世界书与现有聊天内容，选定一名除 {{user}} 以外的角色作为本局的「世界主角」。',
-            `要求：${originHint}；必须拥有独立于 {{user}} 的性格、缺陷、能力资源与独立主线目标。`,
+            `1. ${originHint}。`,
+            `2. ${archetypeHint}`,
+            '3. 必须拥有独立于 {{user}} 的性格、缺陷、能力资源与独立主线目标，有“活人感”和真实代价，不围着 {{user}} 转。',
             '请只输出标准纯文本人物档案，不要输出任何开场白、解释或多余对话，严格使用以下字段逐行输出：',
             '【世界主角档案】',
             '姓名：',
             '身份类型：世界原住民 / 意外来客',
+            '主角流派：底层破局·升级掌控型 / 清醒利己·道德灰区型 / 先知·局外人破局型',
             '身份背景：',
             '外貌特征：',
             '性格与核心执念：',
@@ -1029,6 +1074,7 @@
         setChecked('wp_enabled', settings.enabled);
         setChecked('wp_inject_rules', settings.injectRules);
         setValue('wp_origin_mode', settings.originMode);
+        setValue('wp_archetype_mode', settings.archetypeMode);
         setValue('wp_sync_mode', settings.syncMode);
         setValue('wp_pov_words', settings.povWordCount);
         setValue('wp_inject_depth', settings.injectDepth);
@@ -1048,8 +1094,11 @@
         if (badge && meta) {
             if (hasActiveProtagonist(state)) {
                 const name = state.profile?.name || '已建档角色';
-                const origin = state.profile?.originType ? `（${state.profile.originType}）` : '';
-                badge.textContent = `当前主角：${name}${origin}`;
+                const tags = [state.profile?.originType, state.profile?.archetype]
+                    .map(s => (s || '').trim())
+                    .filter(Boolean);
+                const suffix = tags.length > 0 ? `（${tags.join(' · ')}）` : '';
+                badge.textContent = `当前主角：${name}${suffix}`;
                 meta.textContent = state.bookName ? `已绑定：聊天世界书 #${state.entryUid ?? '?'}` : '待同步世界书';
             } else {
                 badge.textContent = '当前聊天尚未选定世界主角';
@@ -1117,6 +1166,16 @@
                     </select>
                 </div>
                 <div class="wp-field">
+                    <label for="wp_archetype_mode">主角流派模板</label>
+                    <select id="wp_archetype_mode" class="text_pole">
+                        <option value="random">随机（三大主流随机抽选）</option>
+                        <option value="progression">底层破局·升级掌控型</option>
+                        <option value="antihero">清醒利己·道德灰区型</option>
+                        <option value="prophet">先知·局外人破局型</option>
+                        <option value="free">自由发挥（不限流派）</option>
+                    </select>
+                </div>
+                <div class="wp-field">
                     <label for="wp_sync_mode">档案实时更新模式</label>
                     <select id="wp_sync_mode" class="text_pole">
                         <option value="tag">折叠标签同步（零额外费用）</option>
@@ -1132,13 +1191,13 @@
                     <label for="wp_inject_depth">规则注入深度 (@D)</label>
                     <input id="wp_inject_depth" class="text_pole" type="number" min="0" max="10" step="1" />
                 </div>
-                <div class="wp-field" id="wp_silent_interval_wrap">
-                    <label for="wp_silent_interval">静默总结频率（每 N 轮）</label>
-                    <input id="wp_silent_interval" class="text_pole" type="number" min="1" max="10" step="1" />
-                </div>
                 <div class="wp-field">
                     <label for="wp_max_chronicle">经历时间线保留条数</label>
                     <input id="wp_max_chronicle" class="text_pole" type="number" min="2" max="20" step="1" />
+                </div>
+                <div class="wp-field" id="wp_silent_interval_wrap">
+                    <label for="wp_silent_interval">静默总结频率（每 N 轮）</label>
+                    <input id="wp_silent_interval" class="text_pole" type="number" min="1" max="10" step="1" />
                 </div>
             </div>
 
@@ -1191,6 +1250,11 @@
         });
         bindChange('wp_origin_mode', (e) => {
             getSettings().originMode = e.target.value;
+            saveSettings();
+            updatePromptInjection();
+        });
+        bindChange('wp_archetype_mode', (e) => {
+            getSettings().archetypeMode = e.target.value;
             saveSettings();
             updatePromptInjection();
         });
